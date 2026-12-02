@@ -1,0 +1,40 @@
+{
+  "name": "@hitfactor/mcp",
+  "version": "1.1.0",
+  "mcpName": "com.hitfactorapp/youtube-mcp",
+  "description": "Official Hitfactor YouTube MCP server for DevRel teams: topic research, title and thumbnail packaging, spoken hooks, retention analysis, scriptwriting, and browser demo video editing.",
+  "type": "module",
+  "main": "src/index.mjs",
+  "bin": {
+    "hitfactor-mcp": "src/index.mjs"
+  },
+  "license": "MIT",
+  "author": "Hitfactor <support@hitfactorapp.com> (https://hitfactorapp.com)",
+  "homepage": "https://hitfactorapp.com/docs/api/mcp-setup",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HitFactorApp/hitfactor-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/HitFactorApp/hitfactor-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "youtube",
+    "devrel",
+    "video-editing",
+    "hitfactor"
+  ],
+  "scripts": {
+    "start": "node src/index.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "files": [
+    "src",
+    "LICENSE",
+    "README.md"
+  ]
+}
