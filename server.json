@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.hitfactorapp/youtube-mcp",
   "title": "Hitfactor YouTube MCP Server",
-  "description": "Remote YouTube production MCP server for DevRel teams: research, packaging, retention, and scripts.",
-  "version": "1.0.0",
+  "description": "Official Hitfactor MCP server for DevRel YouTube teams: topic research, title and thumbnail packaging, retention critique, scriptwriting, and browser demo video editing.",
+  "version": "1.1.0",
   "websiteUrl": "https://hitfactorapp.com/mcp",
   "repository": {
     "url": "https://github.com/HitFactorApp/hitfactor-mcp",
