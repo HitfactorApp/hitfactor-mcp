@@ -1,0 +1,22 @@
+{
+  "name": "hitfactor",
+  "version": "1.1.0",
+  "description": "Connect Claude to Hitfactor for DevRel YouTube topic demand research, title and thumbnail ranking, spoken hooks, retention critique, scriptwriting, and browser demo video editing.",
+  "author": {
+    "name": "Hitfactor",
+    "email": "support@hitfactorapp.com",
+    "url": "https://hitfactorapp.com"
+  },
+  "homepage": "https://hitfactorapp.com/docs/api/mcp-setup",
+  "privacyPolicyUrl": "https://hitfactorapp.com/policies/privacy",
+  "icon": ".claude-plugin/icon.png",
+  "repository": "https://github.com/HitfactorApp/hitfactor-mcp",
+  "license": "MIT",
+  "keywords": [
+    "youtube",
+    "devrel",
+    "video-editing",
+    "mcp",
+    "hitfactor"
+  ]
+}
