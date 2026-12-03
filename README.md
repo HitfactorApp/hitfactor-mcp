@@ -1,5 +1,6 @@
 # Hitfactor YouTube MCP Server
 
+[![CI](https://github.com/HitfactorApp/hitfactor-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/HitfactorApp/hitfactor-mcp/actions/workflows/ci.yml)
 [![HitfactorApp/hitfactor-mcp MCP server](https://glama.ai/mcp/servers/HitfactorApp/hitfactor-mcp/badges/score.svg)](https://glama.ai/mcp/servers/HitfactorApp/hitfactor-mcp)
 [![Hitfactor MCP connector](https://glama.ai/mcp/connectors/com.hitfactorapp/youtube-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/com.hitfactorapp/youtube-mcp)
 
@@ -12,6 +13,8 @@ Official open-source TypeScript MCP server (built with `@modelcontextprotocol/sd
 - **Demo recording & editing guide:** https://hitfactorapp.com/docs/api/demo-editing
 - **REST API overview & reference:** https://hitfactorapp.com/docs/api/
 - **OpenAPI 3.1 spec:** https://hitfactorapp.com/docs/api/openapi.json
+- **Privacy policy:** https://hitfactorapp.com/policies/privacy
+- **Security policy:** [SECURITY.md](./SECURITY.md)
 - **Official MCP Registry ID:** `com.hitfactorapp/youtube-mcp`
 
 ## Architecture
