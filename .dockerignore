@@ -1,4 +1,7 @@
 .git
 .github
+node_modules
+dist
+test
 README.md
 *.log

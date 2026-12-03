@@ -2,21 +2,21 @@
   "name": "@hitfactor/mcp",
   "version": "1.1.0",
   "mcpName": "com.hitfactorapp/youtube-mcp",
-  "description": "Official Hitfactor YouTube MCP server for DevRel teams: topic research, title and thumbnail packaging, spoken hooks, retention analysis, scriptwriting, and browser demo video editing.",
+  "description": "Official open-source MCP server for the Hitfactor YouTube REST API: topic demand research, title and thumbnail evaluation, spoken hooks, retention critique, scriptwriting, and browser demo video editing.",
   "type": "module",
-  "main": "src/index.mjs",
+  "main": "dist/index.js",
   "bin": {
-    "hitfactor-mcp": "src/index.mjs"
+    "hitfactor-mcp": "dist/index.js"
   },
   "license": "MIT",
   "author": "Hitfactor <support@hitfactorapp.com> (https://hitfactorapp.com)",
   "homepage": "https://hitfactorapp.com/docs/api/mcp-setup",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/HitFactorApp/hitfactor-mcp.git"
+    "url": "git+https://github.com/HitfactorApp/hitfactor-mcp.git"
   },
   "bugs": {
-    "url": "https://github.com/HitFactorApp/hitfactor-mcp/issues"
+    "url": "https://github.com/HitfactorApp/hitfactor-mcp/issues"
   },
   "keywords": [
     "mcp",
@@ -27,13 +27,23 @@
     "hitfactor"
   ],
   "scripts": {
-    "start": "node src/index.mjs"
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/index.js",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
   },
   "engines": {
     "node": ">=20.0.0"
   },
   "files": [
-    "src",
+    "dist",
     "LICENSE",
     "README.md"
   ]
