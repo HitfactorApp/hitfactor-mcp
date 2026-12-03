@@ -1,6 +1,43 @@
-[
+/**
+ * Tool definitions for the Hitfactor REST API (https://hitfactorapp.com/api/v1).
+ * Each entry binds an MCP tool name, JSON Schema, and safety annotations to its
+ * Hitfactor REST endpoint.
+ */
+
+export type ToolCategory = "credits" | "research" | "packaging" | "retention" | "scripts" | "editor";
+
+export interface ToolAnnotations {
+  readOnlyHint: boolean;
+  destructiveHint: boolean;
+  idempotentHint: boolean;
+  openWorldHint: boolean;
+}
+
+export interface HitfactorToolSpec {
+  name: string;
+  category: ToolCategory;
+  restMethod: "GET" | "POST";
+  restPath: string;
+  scope: string | null;
+  mode: "sync" | "async";
+  description: string;
+  inputSchema: {
+    type: "object";
+    properties: Record<string, unknown>;
+    required?: string[];
+    additionalProperties?: boolean;
+  };
+  annotations: ToolAnnotations;
+}
+
+export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
   {
     "name": "credits_balance",
+    "category": "credits",
+    "restMethod": "GET",
+    "restPath": "/credits/balance",
+    "scope": null,
+    "mode": "sync",
     "description": "Get the credits left for this organization and when each batch expires. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -15,6 +52,11 @@
   },
   {
     "name": "operation_get",
+    "category": "credits",
+    "restMethod": "GET",
+    "restPath": "/operations/{operationId}",
+    "scope": null,
+    "mode": "sync",
     "description": "Get the status and result of an async operation. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -37,6 +79,11 @@
   },
   {
     "name": "research_demand",
+    "category": "research",
+    "restMethod": "POST",
+    "restPath": "/research/demand",
+    "scope": "research:read",
+    "mode": "sync",
     "description": "Query Hitfactor global attention map topic demand across YouTube tech channels, filtered by query, time window (d30, d90, d365), and signal stability (distributed vs fragile). Costs 1 credit.",
     "inputSchema": {
       "type": "object",
@@ -84,6 +131,11 @@
   },
   {
     "name": "research_radar",
+    "category": "research",
+    "restMethod": "POST",
+    "restPath": "/research/radar",
+    "scope": "research:read",
+    "mode": "sync",
     "description": "Read the latest cached Hitfactor Tech Radar snapshot of breakout stories across GitHub, Hacker News, Reddit, X, Hugging Face, and RSS with YouTube coverage counts. Never triggers live external API calls. Costs 1 credit.",
     "inputSchema": {
       "type": "object",
@@ -131,6 +183,11 @@
   },
   {
     "name": "generate_titles",
+    "category": "packaging",
+    "restMethod": "POST",
+    "restPath": "/titles/generate",
+    "scope": "packaging:write",
+    "mode": "sync",
     "description": "Generate and score YouTube title candidates for a concept, conditioned on the connected channel avatars, title-v2-sft, and study-008 structural levers. Costs 4 credits.",
     "inputSchema": {
       "type": "object",
@@ -172,6 +229,11 @@
   },
   {
     "name": "generate_hooks",
+    "category": "packaging",
+    "restMethod": "POST",
+    "restPath": "/hooks/generate",
+    "scope": "hooks:write",
+    "mode": "sync",
     "description": "Generate 30-second-capped, fact-checked spoken YouTube hooks across requested formats using hook-lora-v2 and channel WPM/messaging defaults, with optional reference exemplars. Costs 3 credits.",
     "inputSchema": {
       "type": "object",
@@ -252,6 +314,11 @@
   },
   {
     "name": "rank_packages",
+    "category": "packaging",
+    "restMethod": "POST",
+    "restPath": "/packages/rank",
+    "scope": "packaging:write",
+    "mode": "sync",
     "description": "Run swapped-order dual-judge pairwise ranking on 1 to 10 title or title+thumbnail package pairs. Costs 2 credits per pair.",
     "inputSchema": {
       "type": "object",
@@ -327,6 +394,11 @@
   },
   {
     "name": "analyze_channel_retention",
+    "category": "retention",
+    "restMethod": "POST",
+    "restPath": "/retention/channel",
+    "scope": "retention:read",
+    "mode": "sync",
     "description": "Analyze the channel's audience retention: which hook signals hold viewers at 30 seconds, the openings that held best, and the steepest mid-video drop-offs with the exact spoken lines. Needs retention curves for at least 5 videos; with fewer, it returns state insufficient_data and charges 0 credits. Costs 1 credit otherwise.",
     "inputSchema": {
       "type": "object",
@@ -347,6 +419,11 @@
   },
   {
     "name": "critique_retention",
+    "category": "retention",
+    "restMethod": "POST",
+    "restPath": "/retention/critique",
+    "scope": "retention:read",
+    "mode": "async",
     "description": "Critique a hook or script draft against this channel's own retention evidence (hook signals, best openings, steepest drop-offs). Returns risk, issues with suggested rewrites, and a rewritten draft. Runs async: poll the operation or pass webhookUrl. Costs 8 credits; credits are released if the run fails (for example, fewer than 5 videos with retention curves).",
     "inputSchema": {
       "type": "object",
@@ -392,6 +469,11 @@
   },
   {
     "name": "generate_thumbnail",
+    "category": "packaging",
+    "restMethod": "POST",
+    "restPath": "/thumbnails/generate",
+    "scope": "packaging:write",
+    "mode": "async",
     "description": "Generate a blueprint-backed YouTube thumbnail PNG asynchronously using corpus winner blueprints, channel brand context, and optional reference images or presenter headshot. Costs 15 credits.",
     "inputSchema": {
       "type": "object",
@@ -454,6 +536,11 @@
   },
   {
     "name": "ideate_concepts",
+    "category": "scripts",
+    "restMethod": "POST",
+    "restPath": "/concepts/ideate",
+    "scope": "ideation:write",
+    "mode": "async",
     "description": "Generate evidence-grounded YouTube video concepts for the connected channel using published knowledge base facts, cached Tech Radar stories, TopicDemand trends, outlier exemplars, and proven title formats. Async operation; costs 25 credits.",
     "inputSchema": {
       "type": "object",
@@ -493,6 +580,11 @@
   },
   {
     "name": "generate_script",
+    "category": "scripts",
+    "restMethod": "POST",
+    "restPath": "/scripts/generate",
+    "scope": "scripts:write",
+    "mode": "async",
     "description": "Generate a full YouTube script grounded in the connected channel voice, knowledge base, and exemplars, with the rewrite loop capped to 1 pass. Async operation; costs 100 credits.",
     "inputSchema": {
       "type": "object",
@@ -554,6 +646,11 @@
   },
   {
     "name": "editor_list_projects",
+    "category": "editor",
+    "restMethod": "GET",
+    "restPath": "/editor/projects",
+    "scope": "editor:read",
+    "mode": "sync",
     "description": "List recent non-archived video projects for the connected channel with their latest editor session status, editVersion, and canonical /edit deep link. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -574,6 +671,11 @@
   },
   {
     "name": "editor_create_project",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/projects",
+    "scope": "editor:write",
+    "mode": "sync",
     "description": "Create a new video project in the connected channel and return its projectId and canonical /edit deep link. Pass editMode to open an editor session immediately. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -602,6 +704,11 @@
   },
   {
     "name": "editor_open_session",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/sessions/open",
+    "scope": "editor:write",
+    "mode": "sync",
     "description": "Get or create an editor session for projectId (supports standalone screen/demo sessions with no A-cam or script required) and return sessionId, status, editVersion, and canonical /edit URL. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -633,6 +740,11 @@
   },
   {
     "name": "editor_upload_start",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/uploads/start",
+    "scope": "editor:write",
+    "mode": "sync",
     "description": "Validate media type, size, and organization storage quota, create a PENDING editor asset, and issue presigned R2 multipart PUT URLs for direct-to-R2 upload. Save the response to a manifest and stream parts from disk with `npx @hitfactor/cli upload-parts --file <path> --manifest <manifest.json>` (or direct HTTP PUT) so binary bytes stay out of MCP payloads, then pass the returned ETags to editor_upload_complete. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -698,6 +810,11 @@
   },
   {
     "name": "editor_upload_complete",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/uploads/complete",
+    "scope": "editor:write",
+    "mode": "sync",
     "description": "Finalize a direct-to-R2 multipart upload, verify uploaded size against guardrails, mark images READY immediately (0 credits), or enqueue async video transcode/transcription processing (metered at 2 credits/min, min 1; 0 credits charged on failure).",
     "inputSchema": {
       "type": "object",
@@ -764,6 +881,11 @@
   },
   {
     "name": "editor_upload_abort",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/uploads/abort",
+    "scope": "editor:write",
+    "mode": "sync",
     "description": "Abort an incomplete direct-to-R2 multipart upload and remove its PENDING editor asset row cleanly. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -798,6 +920,11 @@
   },
   {
     "name": "editor_asset_status",
+    "category": "editor",
+    "restMethod": "GET",
+    "restPath": "/editor/assets/status",
+    "scope": "editor:read",
+    "mode": "sync",
     "description": "Return processing status (PENDING, PROCESSING, READY, FAILED), duration, dimensions, proxy readiness, and canonical /edit deep link for an editor asset. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -826,6 +953,11 @@
   },
   {
     "name": "editor_get_timeline",
+    "category": "editor",
+    "restMethod": "GET",
+    "restPath": "/editor/timeline",
+    "scope": "editor:read",
+    "mode": "sync",
     "description": "Read an editor session timeline on the display clock: editVersion, durationSeconds, transcript lines, optional word timestamps and pauses, uploaded assets, timeline placements, VFX assets, and canonical /edit deep link. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -865,6 +997,11 @@
   },
   {
     "name": "editor_place_asset",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/placements",
+    "scope": "editor:write",
+    "mode": "sync",
     "description": "Place a READY uploaded CLIP or IMAGE asset onto an editor session timeline at startSeconds as an overlay cutaway or split insert, with optional trim, time-lapse retime, look/zoom keyframes, audio track, and compare-and-swap expectedEditVersion. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -1054,6 +1191,11 @@
   },
   {
     "name": "editor_update_placement",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/placements/update",
+    "scope": "editor:write",
+    "mode": "sync",
     "description": "Move, trim, switch mode/audio, set time-lapse retime, or update look transitions and zoom keyframes on an existing timeline placement oid. Supports compare-and-swap expectedEditVersion. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -1243,6 +1385,11 @@
   },
   {
     "name": "editor_remove_placement",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/placements/remove",
+    "scope": "editor:write",
+    "mode": "sync",
     "description": "Remove placement oid from an editor session timeline without deleting the underlying asset. Supports compare-and-swap expectedEditVersion. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -1276,6 +1423,11 @@
   },
   {
     "name": "editor_cut",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/cut",
+    "scope": "editor:write",
+    "mode": "sync",
     "description": "Remove provable dead-air silence ranges on the display clock using compare-and-swap editVersion and MCP agent provenance. Never cuts spoken words. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -1328,6 +1480,11 @@
   },
   {
     "name": "editor_inspect_frame",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/placements/frame",
+    "scope": "editor:read",
+    "mode": "sync",
     "description": "Render a 1600x900 JPEG frame at display timestamp atSeconds for a CLIP, BCAM, or IMAGE placement oid (or \"acam\") overlaid with a 120 px 1920x1080 canvas coordinate grid for visual verification and zoom targeting. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -1363,6 +1520,11 @@
   },
   {
     "name": "editor_validate_vfx",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/vfx/validate",
+    "scope": "editor:write",
+    "mode": "sync",
     "description": "Validate a HyperFrames HTML overlay or motion graphic on the GPU browser validator with strict CSP and source-policy checks, returning findings and proof frames. Costs 1 credit (0 credits if the validator is unavailable).",
     "inputSchema": {
       "type": "object",
@@ -1523,6 +1685,11 @@
   },
   {
     "name": "editor_add_vfx",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/vfx/add",
+    "scope": "editor:write",
+    "mode": "sync",
     "description": "Validate server-side, create or replace a HyperFrames VFX asset (from custom HTML or a HyperFrames catalog entry), queue its storyboard render, and optionally place it onto the timeline atomically. Supports idempotent retries via assetId. Costs 5 credits (0 credits on static policy refusal or idempotent replay; 1 credit if GPU browser validation fails).",
     "inputSchema": {
       "type": "object",
@@ -1733,6 +1900,11 @@
   },
   {
     "name": "editor_undo_vfx",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/vfx/undo",
+    "scope": "editor:write",
+    "mode": "sync",
     "description": "Undo the latest agent VFX or placement change for the session (optionally filtered to a specific assetId or placementOid). Refuses if a later edit modified the target or an active agent run owns it. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -1765,6 +1937,11 @@
   },
   {
     "name": "editor_list_review_notes",
+    "category": "editor",
+    "restMethod": "GET",
+    "restPath": "/editor/review-notes",
+    "scope": "editor:read",
+    "mode": "sync",
     "description": "List open top-level human review comments on exports of this editor session mapped to the current display timeline clock, with replies. Read-only. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -1787,6 +1964,11 @@
   },
   {
     "name": "editor_reply_review_note",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/review-notes/reply",
+    "scope": "editor:write",
+    "mode": "sync",
     "description": "Reply to and/or resolve or reopen a top-level review note on an editor session project. Requires editor:write scope. Costs 0 credits.",
     "inputSchema": {
       "type": "object",
@@ -1823,6 +2005,11 @@
   },
   {
     "name": "editor_export",
+    "category": "editor",
+    "restMethod": "POST",
+    "restPath": "/editor/export",
+    "scope": "editor:write",
+    "mode": "async",
     "description": "Queue an asynchronous final MP4 export render of an editor session. Poll the returned operationId (GET /api/v1/operations/{operationId}) for the signed downloadUrl and canonical /edit link upon completion. Enforces a per-organization GPU export concurrency slot. Costs 10 credits (0 credits charged on failure or cancellation).",
     "inputSchema": {
       "type": "object",
@@ -1848,4 +2035,8 @@
       "openWorldHint": true
     }
   }
-]
+] as const;
+
+export const HITFACTOR_TOOL_MAP: ReadonlyMap<string, HitfactorToolSpec> = new Map(
+  HITFACTOR_TOOLS.map((tool) => [tool.name, tool]),
+);
