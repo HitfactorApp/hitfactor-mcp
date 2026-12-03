@@ -1,0 +1,11 @@
+{
+  "name": "hitfactor",
+  "version": "1.1.0",
+  "description": "Hitfactor YouTube MCP server and demo capture skill for DevRel teams: research, packaging, retention, scripts, and browser demo video editing.",
+  "mcpServers": {
+    "hitfactor": {
+      "description": "Hitfactor remote MCP server (OAuth 2.1 or scoped API key) for YouTube research, packaging, retention, scripts, and browser demo editing.",
+      "httpUrl": "https://hitfactorapp.com/api/v1/mcp"
+    }
+  }
+}

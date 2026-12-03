@@ -69,7 +69,7 @@ docker run -i --rm -e HITFACTOR_API_KEY="hf_live_your_api_key" hitfactor-mcp
 | `HITFACTOR_API_KEY` | Yes (for tool execution) | — | Scoped `hf_live_...` API key from `/<workspace>/api` |
 | `HITFACTOR_API_BASE_URL` | No | `https://hitfactorapp.com/api/v1` | Override the Hitfactor REST API base URL |
 
-## Hosted OAuth 2.1 Option
+## Hosted OAuth 2.1 Option & Agent Plugins
 
 If you prefer zero local setup and browser-based OAuth 2.1 sign-in (no API key required), Hitfactor also hosts a Streamable HTTP connector at `https://hitfactorapp.com/api/v1/mcp`:
 
@@ -79,6 +79,8 @@ npx @hitfactor/cli init
 
 - [Install in Cursor](https://cursor.com/en-US/install-mcp?name=hitfactor&config=eyJ1cmwiOiJodHRwczovL2hpdGZhY3RvcmFwcC5jb20vYXBpL3YxL21jcCJ9)
 - [Install in VS Code](https://vscode.dev/redirect/mcp/install?name=hitfactor&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fhitfactorapp.com%2Fapi%2Fv1%2Fmcp%22%7D)
+- **Gemini CLI extension:** `gemini extensions install https://github.com/HitfactorApp/hitfactor-mcp` (uses `gemini-extension.json` + bundled `hitfactor-demo-capture` skill)
+- **Claude Code plugin:** Packaged with `.claude-plugin/plugin.json`, `.mcp.json`, and `skills/hitfactor-demo-capture/SKILL.md`
 
 ## Tools (31 Live)
 
