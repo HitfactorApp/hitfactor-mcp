@@ -3,7 +3,7 @@
   "name": "com.hitfactorapp/youtube-mcp",
   "title": "Hitfactor YouTube MCP Server",
   "description": "Official open-source MCP server for the Hitfactor YouTube REST API: channel & video analytics, topic research, title and thumbnail packaging, retention critique, scriptwriting, and browser demo video editing.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "websiteUrl": "https://hitfactorapp.com/mcp",
   "repository": {
     "url": "https://github.com/HitfactorApp/hitfactor-mcp",

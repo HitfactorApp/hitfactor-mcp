@@ -1,8 +1,8 @@
 # Hitfactor YouTube MCP Server
 
 [![CI](https://github.com/HitfactorApp/hitfactor-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/HitfactorApp/hitfactor-mcp/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/HitfactorApp/hitfactor-mcp/actions/workflows/codeql.yml/badge.svg)](https://github.com/HitfactorApp/hitfactor-mcp/actions/workflows/codeql.yml)
 [![HitfactorApp/hitfactor-mcp MCP server](https://glama.ai/mcp/servers/HitfactorApp/hitfactor-mcp/badges/score.svg)](https://glama.ai/mcp/servers/HitfactorApp/hitfactor-mcp)
-[![Hitfactor MCP connector](https://glama.ai/mcp/connectors/com.hitfactorapp/youtube-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/com.hitfactorapp/youtube-mcp)
 
 Official open-source TypeScript MCP server (built with `@modelcontextprotocol/sdk`) for the **Hitfactor Public REST API** (`https://hitfactorapp.com/api/v1`), the YouTube production system for DevRel and developer-tool teams.
 
