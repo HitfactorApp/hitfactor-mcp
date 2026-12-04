@@ -78,13 +78,23 @@ describe('Hitfactor REST MCP server', () => {
     mockApi.close()
   })
 
-  it('registers all 33 Hitfactor REST tools with JSON Schemas and annotations', () => {
+  it('registers all 33 Hitfactor REST tools with JSON Schemas, outputSchema, and annotations', () => {
     assert.equal(HITFACTOR_TOOLS.length, 33)
     for (const tool of HITFACTOR_TOOLS) {
       assert.ok(tool.name.length > 0)
       assert.ok(tool.description.length > 10)
       assert.equal(tool.inputSchema.type, 'object')
+      assert.equal(tool.outputSchema.type, 'object')
+      assert.ok(tool.outputSchema.properties.data, `Missing outputSchema.data on ${tool.name}`)
+      assert.ok(tool.outputSchema.properties.meta, `Missing outputSchema.meta on ${tool.name}`)
+      for (const [paramName, paramSpec] of Object.entries(tool.inputSchema.properties)) {
+        assert.ok(
+          typeof paramSpec?.description === 'string' && paramSpec.description.trim().length > 0,
+          `Missing description on ${tool.name}.${paramName}`,
+        )
+      }
       assert.ok(tool.restPath.startsWith('/'))
+      assert.ok(typeof tool.annotations.title === 'string' && tool.annotations.title.length > 0)
       assert.equal(typeof tool.annotations.readOnlyHint, 'boolean')
     }
     for (const name of ['list_channel_videos', 'analyze_channel', 'analyze_video']) {
@@ -211,5 +221,9 @@ describe('Hitfactor REST MCP server', () => {
     assert.equal(initReply.result.serverInfo.name, 'hitfactor-mcp')
     assert.deepEqual(pingReply.result, {})
     assert.equal(listReply.result.tools.length, 33)
+    for (const tool of listReply.result.tools) {
+      assert.equal(tool.outputSchema?.type, 'object', `Missing stdio outputSchema on ${tool.name}`)
+      assert.ok(tool.annotations?.title, `Missing stdio annotations.title on ${tool.name}`)
+    }
   })
 })

@@ -15,7 +15,7 @@ import { HITFACTOR_TOOLS } from './tools/catalog.js'
 import { executeHitfactorTool } from './tools/executor.js'
 
 export const SERVER_NAME = 'hitfactor-mcp'
-export const SERVER_VERSION = '1.2.0'
+export const SERVER_VERSION = '1.3.0'
 
 export function createHitfactorServer(config: HitfactorClientConfig = {}): Server {
   const client = new HitfactorApiClient(config)
@@ -41,6 +41,7 @@ export function createHitfactorServer(config: HitfactorClientConfig = {}): Serve
       name: tool.name,
       description: tool.description,
       inputSchema: tool.inputSchema,
+      outputSchema: tool.outputSchema,
       annotations: tool.annotations,
     })),
   }))

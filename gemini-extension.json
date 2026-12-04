@@ -1,6 +1,6 @@
 {
   "name": "hitfactor",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Hitfactor YouTube MCP server and bundled skills for DevRel teams: channel & video analytics, topic research, packaging, retention, scripts, and browser demo video editing.",
   "mcpServers": {
     "hitfactor": {

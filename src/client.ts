@@ -111,7 +111,7 @@ export class HitfactorApiClient {
     const headers: Record<string, string> = {
       Accept: 'application/json',
       'x-api-key': this.apiKey,
-      'User-Agent': '@hitfactor/mcp/1.2.0',
+      'User-Agent': '@hitfactor/mcp/1.3.0',
     }
     if (options.idempotencyKey) {
       headers['Idempotency-Key'] = options.idempotencyKey
