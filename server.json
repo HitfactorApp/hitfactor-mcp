@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.hitfactorapp/youtube-mcp",
   "title": "Hitfactor YouTube MCP Server",
-  "description": "Official open-source MCP server for the Hitfactor YouTube REST API: topic research, title and thumbnail packaging, retention critique, scriptwriting, and browser demo video editing.",
-  "version": "1.1.0",
+  "description": "Official open-source MCP server for the Hitfactor YouTube REST API: channel & video analytics, topic research, title and thumbnail packaging, retention critique, scriptwriting, and browser demo video editing.",
+  "version": "1.2.0",
   "websiteUrl": "https://hitfactorapp.com/mcp",
   "repository": {
     "url": "https://github.com/HitfactorApp/hitfactor-mcp",

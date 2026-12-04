@@ -22,7 +22,7 @@ Official open-source TypeScript MCP server (built with `@modelcontextprotocol/sd
 This repository implements the MCP server directly over the **Hitfactor Public REST API (`/api/v1/*`)** using `@modelcontextprotocol/sdk`:
 
 - `src/server.ts` — Constructs the `@modelcontextprotocol/sdk` `Server` and handles `tools/list`, `tools/call`, `resources/list`, and `prompts/list`.
-- `src/tools/catalog.ts` — Declares all 31 Hitfactor tools with JSON Schema input validation, REST method/path bindings, scopes, and MCP safety annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
+- `src/tools/catalog.ts` — Declares all 33 Hitfactor tools with JSON Schema input validation, REST method/path bindings, scopes, and MCP safety annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
 - `src/tools/executor.ts` — Extracts optional `requestId` into `Idempotency-Key`, dispatches REST calls, and returns structured MCP tool responses and typed errors.
 - `src/client.ts` — Typed HTTP client for `https://hitfactorapp.com/api/v1` with path parameter resolution, query serialization, timeout control, and `x-api-key` authentication.
 - `src/index.ts` — Stdio transport entrypoint (`StdioServerTransport`) for local clients and Docker containers.
@@ -82,14 +82,32 @@ npx @hitfactor/cli init
 
 - [Install in Cursor](https://cursor.com/en-US/install-mcp?name=hitfactor&config=eyJ1cmwiOiJodHRwczovL2hpdGZhY3RvcmFwcC5jb20vYXBpL3YxL21jcCJ9)
 - [Install in VS Code](https://vscode.dev/redirect/mcp/install?name=hitfactor&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fhitfactorapp.com%2Fapi%2Fv1%2Fmcp%22%7D)
-- **Gemini CLI extension:** `gemini extensions install https://github.com/HitfactorApp/hitfactor-mcp` (uses `gemini-extension.json` + bundled `hitfactor-demo-capture` skill)
-- **Claude Code plugin:** Packaged with `.claude-plugin/plugin.json`, `.mcp.json`, and `skills/hitfactor-demo-capture/SKILL.md`
+- **Gemini CLI extension:** `gemini extensions install https://github.com/HitfactorApp/hitfactor-mcp` (uses `gemini-extension.json` + bundled skills)
+- **Claude Code plugin:** Packaged with `.claude-plugin/plugin.json`, `.mcp.json`, and bundled skills under `skills/`
 
-## Tools (31 Live)
+### Bundled Agent Skills
+
+| Skill | What it does |
+|---|---|
+| `skills/hitfactor-channel-audit/SKILL.md` | Runs a free channel diagnostic (`analyze_channel`), summarizes strengths, weaknesses, content pillars, and top 3 next changes, and flags the 48-hour YouTube Analytics delay. |
+| `skills/hitfactor-video-postmortem/SKILL.md` | Resolves a published video by date or title (`list_channel_videos`) and runs a same-age postmortem (`analyze_video`) covering packaging, traffic sources, Day-30 projection, and retention drop-offs. |
+| `skills/hitfactor-demo-capture/SKILL.md` | Records 1080p local or multi-cloud browser demos, uploads MP4s directly to Cloudflare R2, and assembles rough cuts in Hitfactor Studio. |
+
+## Tools (33 Live)
 
 Pass a unique `requestId` (up to 255 characters) on billed tool calls to send an `Idempotency-Key` header (replays with the same `requestId` and inputs cost 0 extra credits). Long-running async tools return an `operationId` that you poll with `operation_get`.
 
-### Research, Packaging, Retention & Scripts (12 Tools)
+### Channel & Video Analytics (3 Tools)
+
+> **YouTube Analytics delay:** Impressions, CTR, traffic sources, organic split, average view duration, and retention curves are delayed by **up to 48 hours** due to how YouTube serves analytics data. Public view counts update sooner, and every analytics tool returns a `dataFreshness` block noting the latest reported analytics date.
+
+| Tool | REST Endpoint | Scope | Credits | What it does |
+|---|---|---|---:|---|
+| `list_channel_videos` | `GET /analytics/videos` | `analytics:read` | 0 | List published public channel videos newest first with title search, publish-date filters, and 48-hour readiness flags. |
+| `analyze_channel` | `POST /analytics/channel` | `analytics:read` | 0 | Run a full channel diagnostic: growth trend, upload cadence, content pillars, strengths vs. weaknesses, recent same-age videos, and prioritized next steps. |
+| `analyze_video` | `POST /analytics/video` | `analytics:read` | 1 (0 if within 48h) | Diagnose a single published video: same-age benchmarks, Day-30 projection, traffic source breakdown, and steepest retention drop-offs with spoken lines. |
+
+### Research, Packaging, Retention & Scripts (11 Tools)
 
 | Tool | REST Endpoint | Scope | Credits | What it does |
 |---|---|---|---:|---|
@@ -98,7 +116,6 @@ Pass a unique `requestId` (up to 255 characters) on billed tool calls to send an
 | `research_demand` | `POST /research/demand` | `research:read` | 1 | Query developer topic demand over `d30`, `d90`, and `d365` windows. |
 | `research_radar` | `POST /research/radar` | `research:read` | 1 | Discover timely video concepts from breaking tech news across developer feeds. |
 | `analyze_channel_retention` | `POST /retention/channel` | `retention:read` | 1 | Surface workspace retention patterns, 30-second hook signals, and steepest drop-offs. |
-| `rank_packages` | `POST /packages/rank` | `packaging:write` | 2 / pair | Run swapped-order pairwise evaluation on 1 to 10 draft title or title-and-thumbnail pairs. |
 | `generate_hooks` | `POST /hooks/generate` | `hooks:write` | 3 | Generate 30-second-capped spoken YouTube hooks. |
 | `generate_titles` | `POST /titles/generate` | `packaging:write` | 4 | Generate and score candidate YouTube titles conditioned on workspace personas. |
 | `critique_retention` | `POST /retention/critique` | `retention:read` | 8 | Critique a draft hook or script against workspace retention signals and suggest rewrites. |
