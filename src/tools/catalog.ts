@@ -4,7 +4,7 @@
  * Hitfactor REST endpoint.
  */
 
-export type ToolCategory = "credits" | "research" | "packaging" | "retention" | "scripts" | "editor";
+export type ToolCategory = "credits" | "research" | "analytics" | "packaging" | "retention" | "scripts" | "editor";
 
 export interface ToolAnnotations {
   readOnlyHint: boolean;
@@ -182,13 +182,140 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
     }
   },
   {
+    "name": "list_channel_videos",
+    "category": "analytics",
+    "restMethod": "GET",
+    "restPath": "/analytics/videos",
+    "scope": "analytics:read",
+    "mode": "sync",
+    "description": "List published public videos on your connected YouTube channel, ordered newest first, with optional title search and publish-date filters. Use this to resolve requests like \"the video I published on Monday\" to a videoId or youtubeId before calling analyze_video. Note: YouTube Analytics data is delayed by up to 48 hours; each row flags whether analytics are ready. Costs 0 credits.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "publishedAfter": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64
+        },
+        "publishedBefore": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64
+        },
+        "includeShorts": {
+          "default": false,
+          "type": "boolean"
+        },
+        "limit": {
+          "default": 15,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "analyze_channel",
+    "category": "analytics",
+    "restMethod": "POST",
+    "restPath": "/analytics/channel",
+    "scope": "analytics:read",
+    "mode": "sync",
+    "description": "Run a comprehensive channel diagnostic for your connected YouTube channel: growth trajectory, upload cadence, hiatus detection, strongest and weakest content pillars, statistical performance drivers (strengths vs. weaknesses), retention summary, recent same-age video performance, and prioritized recommendations on what to change next. Note: YouTube Analytics data is delayed by up to 48 hours. Costs 0 credits.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "recentVideosLimit": {
+          "default": 10,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "scope": {
+          "default": "organic",
+          "type": "string",
+          "enum": [
+            "organic",
+            "all",
+            "ads"
+          ]
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "analyze_video",
+    "category": "analytics",
+    "restMethod": "POST",
+    "restPath": "/analytics/video",
+    "scope": "analytics:read",
+    "mode": "sync",
+    "description": "Analyze a single published video on your connected YouTube channel: same-age performance benchmarks (views, impressions, CTR, AVD, APV, 30s and quartile retention vs. previous 5/10 uploads and trailing 6/12 months), Day-30 organic view projection, traffic source breakdown (Browse, Suggested, Search, External, Ads), and steepest mid-video retention drop-offs with spoken transcript lines. Pass videoId, youtubeId, a title query, or latest=true. Note: YouTube Analytics metrics are delayed by up to 48 hours; fresh videos return public views and a delay warning with 0 credits charged. Costs 1 credit when analytics benchmarks are available.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "videoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "youtubeId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "latest": {
+          "type": "boolean"
+        },
+        "scope": {
+          "default": "organic",
+          "type": "string",
+          "enum": [
+            "organic",
+            "all",
+            "ads"
+          ]
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
     "name": "generate_titles",
     "category": "packaging",
     "restMethod": "POST",
     "restPath": "/titles/generate",
     "scope": "packaging:write",
     "mode": "sync",
-    "description": "Generate and score YouTube title candidates for a concept, conditioned on the connected channel avatars, title-v2-sft, and study-008 structural levers. Costs 4 credits.",
+    "description": "Generate YouTube title candidates for a concept, conditioned on the connected channel avatars, Titlegen v4.1-DPO, and study-008 structural levers. Costs 4 credits.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -303,86 +430,6 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
       "required": [
         "title",
         "mainIdea"
-      ]
-    },
-    "annotations": {
-      "readOnlyHint": false,
-      "destructiveHint": false,
-      "idempotentHint": false,
-      "openWorldHint": true
-    }
-  },
-  {
-    "name": "rank_packages",
-    "category": "packaging",
-    "restMethod": "POST",
-    "restPath": "/packages/rank",
-    "scope": "packaging:write",
-    "mode": "sync",
-    "description": "Run swapped-order dual-judge pairwise ranking on 1 to 10 title or title+thumbnail package pairs. Costs 2 credits per pair.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "pairs": {
-          "minItems": 1,
-          "maxItems": 10,
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "a": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 300
-                  },
-                  "thumbnailUrl": {
-                    "type": "string",
-                    "maxLength": 2048,
-                    "format": "uri"
-                  }
-                },
-                "required": [
-                  "title"
-                ],
-                "additionalProperties": false
-              },
-              "b": {
-                "type": "object",
-                "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 300
-                  },
-                  "thumbnailUrl": {
-                    "type": "string",
-                    "maxLength": 2048,
-                    "format": "uri"
-                  }
-                },
-                "required": [
-                  "title"
-                ],
-                "additionalProperties": false
-              }
-            },
-            "required": [
-              "a",
-              "b"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "topic": {
-          "type": "string",
-          "maxLength": 500
-        }
-      },
-      "required": [
-        "pairs"
       ]
     },
     "annotations": {
@@ -536,7 +583,7 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
   },
   {
     "name": "ideate_concepts",
-    "category": "scripts",
+    "category": "packaging",
     "restMethod": "POST",
     "restPath": "/concepts/ideate",
     "scope": "ideation:write",

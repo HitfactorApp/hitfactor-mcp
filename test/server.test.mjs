@@ -40,6 +40,21 @@ describe('Hitfactor REST MCP server', () => {
         res.end(JSON.stringify({ data: { topics: [{ topic: 'postgres' }] }, meta: { creditsCharged: 1 } }))
         return
       }
+      if (req.url?.startsWith('/api/v1/analytics/videos')) {
+        res.writeHead(200, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ data: { dataFreshness: { analyticsDelayHours: 48 }, videos: [] }, meta: { creditsCharged: 0 } }))
+        return
+      }
+      if (req.url === '/api/v1/analytics/channel') {
+        res.writeHead(200, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ data: { dataFreshness: { analyticsDelayHours: 48 }, channel: { title: 'Test' } }, meta: { creditsCharged: 0 } }))
+        return
+      }
+      if (req.url === '/api/v1/analytics/video') {
+        res.writeHead(200, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ data: { dataFreshness: { analyticsDelayHours: 48, isWithin48HourDelayWindow: true } }, meta: { creditsCharged: 0 } }))
+        return
+      }
       if (req.url?.startsWith('/api/v1/editor/projects')) {
         res.writeHead(200, { 'Content-Type': 'application/json' })
         res.end(JSON.stringify({ data: { projects: [] } }))
@@ -63,14 +78,21 @@ describe('Hitfactor REST MCP server', () => {
     mockApi.close()
   })
 
-  it('registers all 31 Hitfactor REST tools with JSON Schemas and annotations', () => {
-    assert.equal(HITFACTOR_TOOLS.length, 31)
+  it('registers all 33 Hitfactor REST tools with JSON Schemas and annotations', () => {
+    assert.equal(HITFACTOR_TOOLS.length, 33)
     for (const tool of HITFACTOR_TOOLS) {
       assert.ok(tool.name.length > 0)
       assert.ok(tool.description.length > 10)
       assert.equal(tool.inputSchema.type, 'object')
       assert.ok(tool.restPath.startsWith('/'))
       assert.equal(typeof tool.annotations.readOnlyHint, 'boolean')
+    }
+    for (const name of ['list_channel_videos', 'analyze_channel', 'analyze_video']) {
+      const tool = HITFACTOR_TOOLS.find((t) => t.name === name)
+      assert.ok(tool, `Missing analytics tool ${name}`)
+      assert.equal(tool.scope, 'analytics:read')
+      assert.equal(tool.annotations.readOnlyHint, true)
+      assert.equal(tool.annotations.destructiveHint, false)
     }
   })
 
@@ -106,6 +128,24 @@ describe('Hitfactor REST MCP server', () => {
     const projects = await executeHitfactorTool(client, 'editor_list_projects', { limit: 10 })
     assert.equal(projects.isError, false)
     assert.equal(captured.at(-1).url, '/api/v1/editor/projects?limit=10')
+
+    const videos = await executeHitfactorTool(client, 'list_channel_videos', {
+      publishedAfter: '2026-11-30',
+      limit: 5,
+    })
+    assert.equal(videos.isError, false)
+    assert.equal(captured.at(-1).method, 'GET')
+    assert.equal(captured.at(-1).url, '/api/v1/analytics/videos?publishedAfter=2026-11-30&limit=5')
+
+    const channel = await executeHitfactorTool(client, 'analyze_channel', { recentVideosLimit: 8 })
+    assert.equal(channel.isError, false)
+    assert.equal(captured.at(-1).method, 'POST')
+    assert.deepEqual(captured.at(-1).body, { recentVideosLimit: 8 })
+
+    const video = await executeHitfactorTool(client, 'analyze_video', { latest: true })
+    assert.equal(video.isError, false)
+    assert.equal(captured.at(-1).method, 'POST')
+    assert.deepEqual(captured.at(-1).body, { latest: true })
   })
 
   it('returns structured MCP errors when API key is missing or API returns 402', async () => {
@@ -170,6 +210,6 @@ describe('Hitfactor REST MCP server', () => {
 
     assert.equal(initReply.result.serverInfo.name, 'hitfactor-mcp')
     assert.deepEqual(pingReply.result, {})
-    assert.equal(listReply.result.tools.length, 31)
+    assert.equal(listReply.result.tools.length, 33)
   })
 })
