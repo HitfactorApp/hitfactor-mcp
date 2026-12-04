@@ -39,7 +39,7 @@ Diagnose the video along two distinct axes instead of blending them:
    - Inspect `trafficSources` (`Browse`, `Suggested`, `Search`, `External`, `Ads`). Low Browse share or low CTR points to a title/thumbnail packaging bottleneck or narrow topic appeal.
 2. **Content & Retention (Did viewers stay after clicking?)**
    - Compare `stillWatchingAt30SecondsPercent`, `averagePercentViewed`, `averageViewDuration`, and the `25% / 50% / 75%` quartile hold against `previous5Median` and `previous10Median`.
-   - Inspect `retentionDrops` — quote the exact `timestamp`, `dropPercentPoints`, and `spokenLine` where viewers left.
+   - Inspect `retentionDrops` — quote the exact `timestamp`, `percentThrough`, `relativeRetentionChange`, `stillWatchingPercent`, and `spokenLine` where viewers left.
 3. **Trajectory (`projection`)**
    - When `projection.state === "callable"`, report `day30ProjectedViews`, the 80% interval (`day30Low80` to `day30High80`), and `breakoutStatus`.
 
