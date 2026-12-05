@@ -678,7 +678,7 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
     "restPath": "/research/search",
     "scope": "research:read",
     "mode": "sync",
-    "description": "Search spoken transcripts across developer YouTube videos to find what creators actually said, returning clickable timestamped video quotes and an optional synthesized answer. Use search_youtube to find exact creator quotes and discussions inside YouTube videos, research_demand for sustained 30/90/365-day YouTube topic view trends, and research_radar for breaking developer stories from GitHub, Hacker News, Reddit, X, Hugging Face, and RSS. Read-only; returns query, mode, optional answer, resultCount, and citations. Costs 1 credit (0 credits if service is unavailable).",
+    "description": "Search spoken transcripts across developer YouTube videos to find what creators actually said, returning clickable timestamped video quotes, performance tiers, and an optional synthesized answer or creator comparison. Use search_youtube to find exact creator quotes, hooks (onlyHooks: true), or trade-offs (mode: \"compare\"), get_youtube_excerpt to read a 30-180s surrounding window around a specific timestamp, research_mentions to measure spoken share of voice across brands or tools, research_demand for sustained 30/90/365-day YouTube topic view trends, and research_radar for breaking developer stories. Read-only; costs 1 credit (0 credits if unavailable or rate-limited).",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -690,11 +690,12 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
         },
         "mode": {
           "default": "answer",
-          "description": "Output mode: \"answer\" (default) returns a concise synthesized answer grounded in inline [N] references plus clickable timestamped video quotes; \"evidence\" returns ranked timestamped video transcript quotes without an AI summary. Both modes cost 1 credit.",
+          "description": "Output mode: \"answer\" (default) returns a concise synthesized answer grounded in inline [N] references plus clickable timestamped video quotes; \"compare\" returns structured creator consensus, disagreements, and gotchas; \"evidence\" returns ranked timestamped video transcript quotes without an AI summary. All modes cost 1 credit.",
           "type": "string",
           "enum": [
             "answer",
-            "evidence"
+            "evidence",
+            "compare"
           ]
         },
         "limit": {
@@ -732,6 +733,16 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
           "type": "integer",
           "minimum": 1,
           "maximum": 3
+        },
+        "onlyHooks": {
+          "description": "When true, restricts search to video opening hooks (first 45 seconds) so you can study how top creators open videos on a topic.",
+          "type": "boolean"
+        },
+        "minOutlierRatio": {
+          "description": "Optional minimum channel-relative view multiple (for example, 2.0 for 2x strong performers or 3.0 for 3x+ breakout hits).",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
         }
       },
       "required": [
@@ -756,13 +767,47 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
               "type": "string",
               "enum": [
                 "answer",
-                "evidence"
+                "evidence",
+                "compare"
               ],
-              "description": "Executed output mode: \"answer\" or \"evidence\"."
+              "description": "Executed output mode: \"answer\", \"compare\", or \"evidence\"."
             },
             "answer": {
-              "description": "Concise grounded synthesis with inline [N] citations (present only when mode is \"answer\").",
+              "description": "Concise grounded synthesis with inline [N] citations (present when mode is \"answer\" or \"compare\").",
               "type": "string"
+            },
+            "analysis": {
+              "description": "Structured consensus, disagreements, and gotchas across creators (present only when mode is \"compare\").",
+              "type": "object",
+              "properties": {
+                "consensus": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Points where multiple creators agree, with inline timestamped links."
+                },
+                "disagreements": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Points where creators disagree or highlight trade-offs."
+                },
+                "gotchas": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Concrete pitfalls, edge cases, or caveats raised in the clips."
+                }
+              },
+              "required": [
+                "consensus",
+                "disagreements",
+                "gotchas"
+              ],
+              "additionalProperties": false
             },
             "resultCount": {
               "type": "integer",
@@ -822,6 +867,19 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
                   "excerpt": {
                     "type": "string",
                     "description": "Verbatim spoken transcript quote supporting the citation."
+                  },
+                  "outlierRatio": {
+                    "description": "Video views divided by the channel median views (for example, 4.2 means 4.2x typical channel views).",
+                    "type": "number"
+                  },
+                  "performanceTier": {
+                    "type": "string",
+                    "enum": [
+                      "breakout",
+                      "strong",
+                      "typical"
+                    ],
+                    "description": "Channel-relative performance tier: \"breakout\" (>=3x channel median), \"strong\" (>=1.5x), or \"typical\"."
                   }
                 },
                 "required": [
@@ -883,6 +941,421 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
     },
     "annotations": {
       "title": "Search YouTube",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "get_youtube_excerpt",
+    "category": "research",
+    "restMethod": "POST",
+    "restPath": "/research/excerpt",
+    "scope": "research:read",
+    "mode": "sync",
+    "description": "Read a bounded 30-180 second spoken transcript window around a specific timestamp in a YouTube video found via search_youtube or research_mentions. Useful for verifying exact phrasing, code steps, or fuller context around a quote without pulling an entire video. Rate-limited to 3 excerpts per video per day and 150 excerpts per organization per day. Read-only; costs 1 credit (0 credits if not found, unavailable, or rate-limited).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "youtubeId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{6,32}$",
+          "description": "Public YouTube watch ID (for example, from a search_youtube citation)."
+        },
+        "timestampSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 43200,
+          "description": "Center timestamp in seconds to read around (0-43200)."
+        },
+        "windowSeconds": {
+          "default": 90,
+          "description": "Total transcript span in seconds centered on timestampSeconds (30-180, default 90).",
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 180
+        }
+      },
+      "required": [
+        "youtubeId",
+        "timestampSeconds"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "meta"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "youtubeId": {
+              "type": "string",
+              "description": "Public YouTube watch ID."
+            },
+            "videoTitle": {
+              "type": "string",
+              "description": "Published video title."
+            },
+            "channelTitle": {
+              "type": "string",
+              "description": "YouTube channel display name."
+            },
+            "publishedAt": {
+              "type": "string",
+              "description": "ISO-8601 publish timestamp of the video."
+            },
+            "latestViews": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Latest known YouTube view count."
+            },
+            "startSeconds": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Actual start timestamp in seconds of the returned excerpt."
+            },
+            "endSeconds": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Actual end timestamp in seconds of the returned excerpt."
+            },
+            "url": {
+              "type": "string",
+              "description": "Clickable YouTube watch URL anchored at startSeconds."
+            },
+            "text": {
+              "type": "string",
+              "description": "Normalized spoken transcript text for the requested window (capped at 2,800 characters)."
+            },
+            "truncated": {
+              "type": "boolean",
+              "description": "True if the transcript text in the window exceeded the 2,800-character limit."
+            }
+          },
+          "required": [
+            "youtubeId",
+            "videoTitle",
+            "channelTitle",
+            "publishedAt",
+            "latestViews",
+            "startSeconds",
+            "endSeconds",
+            "url",
+            "text",
+            "truncated"
+          ],
+          "additionalProperties": false
+        },
+        "meta": {
+          "type": "object",
+          "description": "Request tracking and credit billing metadata.",
+          "required": [
+            "requestId",
+            "creditsCharged",
+            "creditsRemaining"
+          ],
+          "properties": {
+            "requestId": {
+              "type": "string",
+              "description": "Unique server request ID for tracing."
+            },
+            "creditsCharged": {
+              "type": "integer",
+              "description": "Credits deducted by this call (0 on free or waived calls)."
+            },
+            "creditsRemaining": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Organization credits remaining after this call."
+            },
+            "replayed": {
+              "type": "boolean",
+              "description": "True when served from an idempotent replay cache."
+            }
+          }
+        }
+      }
+    },
+    "annotations": {
+      "title": "Get YouTube Excerpt",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "research_mentions",
+    "category": "research",
+    "restMethod": "POST",
+    "restPath": "/research/mentions",
+    "scope": "research:read",
+    "mode": "sync",
+    "description": "Measure spoken share of voice for a brand, tool, or framework across developer YouTube transcripts and compare it against up to 4 competitors. Returns exact matching segment counts, share-of-voice percentages, distinct video/channel reach in the relevance sample, and top clickable timestamped mentions with performance tiers. Read-only; costs 1 credit (0 credits if unavailable or rate-limited).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "term": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Primary brand, product, framework, or technical term to track across spoken YouTube transcripts (2-100 chars)."
+        },
+        "compareTerms": {
+          "description": "Optional list of up to 4 competitor or alternative terms to measure spoken share of voice side-by-side.",
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          }
+        },
+        "maxAgeDays": {
+          "default": 90,
+          "description": "Lookback window in days (1-365, default 90).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "minViews": {
+          "default": 500,
+          "description": "Minimum video view count filter (>= 0, default 500).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "limit": {
+          "default": 8,
+          "description": "Maximum top timestamped mentions returned for the primary term (1-15, default 8).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 15
+        }
+      },
+      "required": [
+        "term"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "meta"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "term": {
+              "type": "string",
+              "description": "Primary tracked term."
+            },
+            "windowDays": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Applied lookback window in days."
+            },
+            "minViews": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Applied minimum view count filter."
+            },
+            "totalMatchingSegments": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Sum of matching spoken segments across all compared terms."
+            },
+            "shareOfVoice": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "term": {
+                    "type": "string",
+                    "description": "Tracked brand, product, or technical term."
+                  },
+                  "matchingSegments": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Exact count of matching spoken transcript segments in the window."
+                  },
+                  "sharePercent": {
+                    "type": "number",
+                    "description": "Percentage share of matching segments across the compared terms (0-100)."
+                  },
+                  "sampledDistinctVideos": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Distinct videos observed in the top relevance sample for this term."
+                  },
+                  "sampledDistinctChannels": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Distinct channels observed in the top relevance sample for this term."
+                  },
+                  "sampledTotalViews": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Sum of latest views across distinct sampled videos mentioning this term."
+                  }
+                },
+                "required": [
+                  "term",
+                  "matchingSegments",
+                  "sharePercent",
+                  "sampledDistinctVideos",
+                  "sampledDistinctChannels",
+                  "sampledTotalViews"
+                ],
+                "additionalProperties": false
+              },
+              "description": "Spoken share-of-voice comparison sorted by matchingSegments descending."
+            },
+            "topMentions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "index": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "1-based citation index matching inline [N] references in answer."
+                  },
+                  "youtubeId": {
+                    "type": "string",
+                    "description": "Public 11-character YouTube watch ID."
+                  },
+                  "videoTitle": {
+                    "type": "string",
+                    "description": "Published video title."
+                  },
+                  "channelTitle": {
+                    "type": "string",
+                    "description": "YouTube channel display name."
+                  },
+                  "publishedAt": {
+                    "type": "string",
+                    "description": "ISO-8601 publish timestamp of the video."
+                  },
+                  "latestViews": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Latest known YouTube view count."
+                  },
+                  "durationSeconds": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Total video duration in seconds."
+                  },
+                  "timestampSeconds": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Start timestamp in seconds for the cited quote."
+                  },
+                  "url": {
+                    "type": "string",
+                    "description": "Clickable YouTube watch URL anchored at timestampSeconds (https://youtu.be/<youtubeId>?t=<seconds>)."
+                  },
+                  "excerpt": {
+                    "type": "string",
+                    "description": "Verbatim spoken transcript quote supporting the citation."
+                  },
+                  "outlierRatio": {
+                    "description": "Video views divided by the channel median views (for example, 4.2 means 4.2x typical channel views).",
+                    "type": "number"
+                  },
+                  "performanceTier": {
+                    "type": "string",
+                    "enum": [
+                      "breakout",
+                      "strong",
+                      "typical"
+                    ],
+                    "description": "Channel-relative performance tier: \"breakout\" (>=3x channel median), \"strong\" (>=1.5x), or \"typical\"."
+                  }
+                },
+                "required": [
+                  "index",
+                  "youtubeId",
+                  "videoTitle",
+                  "channelTitle",
+                  "publishedAt",
+                  "latestViews",
+                  "durationSeconds",
+                  "timestampSeconds",
+                  "url",
+                  "excerpt"
+                ],
+                "additionalProperties": false
+              },
+              "description": "Top timestamped spoken mentions of the primary term across distinct videos."
+            }
+          },
+          "required": [
+            "term",
+            "windowDays",
+            "minViews",
+            "totalMatchingSegments",
+            "shareOfVoice",
+            "topMentions"
+          ],
+          "additionalProperties": false
+        },
+        "meta": {
+          "type": "object",
+          "description": "Request tracking and credit billing metadata.",
+          "required": [
+            "requestId",
+            "creditsCharged",
+            "creditsRemaining"
+          ],
+          "properties": {
+            "requestId": {
+              "type": "string",
+              "description": "Unique server request ID for tracing."
+            },
+            "creditsCharged": {
+              "type": "integer",
+              "description": "Credits deducted by this call (0 on free or waived calls)."
+            },
+            "creditsRemaining": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Organization credits remaining after this call."
+            },
+            "replayed": {
+              "type": "boolean",
+              "description": "True when served from an idempotent replay cache."
+            }
+          }
+        }
+      }
+    },
+    "annotations": {
+      "title": "Research Mentions",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,

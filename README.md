@@ -21,7 +21,7 @@ Official open-source TypeScript MCP server (built with `@modelcontextprotocol/sd
 This repository implements the MCP server directly over the **Hitfactor Public REST API (`/api/v1/*`)** using `@modelcontextprotocol/sdk`:
 
 - `src/server.ts` — Constructs the `@modelcontextprotocol/sdk` `Server` and handles `tools/list`, `tools/call`, `resources/list`, and `prompts/list`.
-- `src/tools/catalog.ts` — Declares all 34 Hitfactor tools with JSON Schema input validation, REST method/path bindings, scopes, and MCP safety annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
+- `src/tools/catalog.ts` — Declares all 36 Hitfactor tools with JSON Schema input validation, REST method/path bindings, scopes, and MCP safety annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
 - `src/tools/executor.ts` — Extracts optional `requestId` into `Idempotency-Key`, dispatches REST calls, and returns structured MCP tool responses and typed errors.
 - `src/client.ts` — Typed HTTP client for `https://hitfactorapp.com/api/v1` with path parameter resolution, query serialization, timeout control, and `x-api-key` authentication.
 - `src/index.ts` — Stdio transport entrypoint (`StdioServerTransport`) for local clients and Docker containers.
@@ -91,8 +91,9 @@ npx @hitfactor/cli init
 | `skills/hitfactor-channel-audit/SKILL.md` | Runs a free channel diagnostic (`analyze_channel`), summarizes strengths, weaknesses, content pillars, and top 3 next changes, and flags the 48-hour YouTube Analytics delay. |
 | `skills/hitfactor-video-postmortem/SKILL.md` | Resolves a published video by date or title (`list_channel_videos`) and runs a same-age postmortem (`analyze_video`) covering packaging, traffic sources, Day-30 projection, and retention drop-offs. |
 | `skills/hitfactor-demo-capture/SKILL.md` | Records 1080p local or multi-cloud browser demos, uploads MP4s directly to Cloudflare R2, and assembles rough cuts in Hitfactor Studio. |
+| `skills/hitfactor-content-gap/SKILL.md` | Crosses YouTube topic demand (`research_demand`) with spoken transcripts (`search_youtube`, `research_mentions`, `get_youtube_excerpt`) to surface high-demand, under-served video angles and winning opening hooks. |
 
-## Tools (34 Live)
+## Tools (36 Live)
 
 Pass a unique `requestId` (up to 255 characters) on billed tool calls to send an `Idempotency-Key` header (replays with the same `requestId` and inputs cost 0 extra credits). Long-running async tools return an `operationId` that you poll with `operation_get`.
 
@@ -106,7 +107,7 @@ Pass a unique `requestId` (up to 255 characters) on billed tool calls to send an
 | `analyze_channel` | `POST /analytics/channel` | `analytics:read` | 0 | Run a full channel diagnostic: growth trend, upload cadence, content pillars, strengths vs. weaknesses, recent same-age videos, and prioritized next steps. |
 | `analyze_video` | `POST /analytics/video` | `analytics:read` | 1 (0 if within 48h) | Diagnose a single published video: same-age benchmarks, Day-30 projection, traffic source breakdown, and steepest retention drop-offs with spoken lines. |
 
-### Research, Packaging, Retention & Scripts (12 Tools)
+### Research, Packaging, Retention & Scripts (14 Tools)
 
 | Tool | REST Endpoint | Scope | Credits | What it does |
 |---|---|---|---:|---|
@@ -114,7 +115,9 @@ Pass a unique `requestId` (up to 255 characters) on billed tool calls to send an
 | `operation_get` | `GET /operations/{operationId}` | None | 0 | Read the status and result of an async operation. |
 | `research_demand` | `POST /research/demand` | `research:read` | 1 | Query developer topic demand over `d30`, `d90`, and `d365` windows. |
 | `research_radar` | `POST /research/radar` | `research:read` | 1 | Discover timely video concepts from breaking tech news across developer feeds. |
-| `search_youtube` | `POST /research/search` | `research:read` | 1 | Search full spoken YouTube transcripts for clickable timestamped creator quotes and optional grounded synthesis. |
+| `search_youtube` | `POST /research/search` | `research:read` | 1 | Search spoken YouTube transcripts for timestamped creator quotes, `compare` trade-offs, opening hooks (`onlyHooks`), and breakout performance tiers. |
+| `get_youtube_excerpt` | `POST /research/excerpt` | `research:read` | 1 | Read a bounded 30–180s transcript window around a YouTube timestamp to inspect fuller context. |
+| `research_mentions` | `POST /research/mentions` | `research:read` | 1 | Measure spoken share of voice for a brand or tool against up to 4 competitors across developer YouTube transcripts. |
 | `analyze_channel_retention` | `POST /retention/channel` | `retention:read` | 1 | Surface workspace retention patterns, 30-second hook signals, and steepest drop-offs. |
 | `generate_hooks` | `POST /hooks/generate` | `hooks:write` | 3 | Generate 30-second-capped spoken YouTube hooks. |
 | `generate_titles` | `POST /titles/generate` | `packaging:write` | 4 | Generate and score candidate YouTube titles conditioned on workspace personas. |
