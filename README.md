@@ -114,7 +114,7 @@ Pass a unique `requestId` (up to 255 characters) on billed tool calls to send an
 | `operation_get` | `GET /operations/{operationId}` | None | 0 | Read the status and result of an async operation. |
 | `research_demand` | `POST /research/demand` | `research:read` | 1 | Query developer topic demand over `d30`, `d90`, and `d365` windows. |
 | `research_radar` | `POST /research/radar` | `research:read` | 1 | Discover timely video concepts from breaking tech news across developer feeds. |
-| `research_youtube_rag` | `POST /research/search` | `research:read` | 1 | Search full spoken YouTube transcripts for clickable timestamped creator quotes and optional grounded synthesis. |
+| `search_youtube` | `POST /research/search` | `research:read` | 1 | Search full spoken YouTube transcripts for clickable timestamped creator quotes and optional grounded synthesis. |
 | `analyze_channel_retention` | `POST /retention/channel` | `retention:read` | 1 | Surface workspace retention patterns, 30-second hook signals, and steepest drop-offs. |
 | `generate_hooks` | `POST /hooks/generate` | `hooks:write` | 3 | Generate 30-second-capped spoken YouTube hooks. |
 | `generate_titles` | `POST /titles/generate` | `packaging:write` | 4 | Generate and score candidate YouTube titles conditioned on workspace personas. |
