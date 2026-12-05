@@ -672,13 +672,13 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
     }
   },
   {
-    "name": "research_youtube_rag",
+    "name": "search_youtube",
     "category": "research",
     "restMethod": "POST",
     "restPath": "/research/search",
     "scope": "research:read",
     "mode": "sync",
-    "description": "Search spoken transcripts across developer YouTube videos to find what creators actually said, returning clickable timestamped video quotes and an optional synthesized answer. Use research_youtube_rag to find exact creator quotes and discussions inside YouTube videos, research_demand for sustained 30/90/365-day YouTube topic view trends, and research_radar for breaking developer stories from GitHub, Hacker News, Reddit, X, Hugging Face, and RSS. Read-only; returns query, mode, optional answer, resultCount, and citations. Costs 1 credit (0 credits if service is unavailable).",
+    "description": "Search spoken transcripts across developer YouTube videos to find what creators actually said, returning clickable timestamped video quotes and an optional synthesized answer. Use search_youtube to find exact creator quotes and discussions inside YouTube videos, research_demand for sustained 30/90/365-day YouTube topic view trends, and research_radar for breaking developer stories from GitHub, Hacker News, Reddit, X, Hugging Face, and RSS. Read-only; returns query, mode, optional answer, resultCount, and citations. Costs 1 credit (0 credits if service is unavailable).",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -726,7 +726,7 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
             "maxLength": 128
           }
         },
-        "maxChunksPerVideo": {
+        "maxQuotesPerVideo": {
           "default": 2,
           "description": "Maximum transcript quotes returned per video to preserve multi-creator diversity (1-3, default 2).",
           "type": "integer",
@@ -882,7 +882,7 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
       }
     },
     "annotations": {
-      "title": "Search YouTube Transcripts",
+      "title": "Search YouTube",
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,

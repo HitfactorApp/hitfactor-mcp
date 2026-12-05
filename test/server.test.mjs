@@ -145,7 +145,7 @@ describe('Hitfactor REST MCP server', () => {
     assert.equal(captured.at(-1).headers['idempotency-key'], 'req-idem-001')
     assert.deepEqual(captured.at(-1).body, { query: 'postgres', limit: 5 })
 
-    const rag = await executeHitfactorTool(client, 'research_youtube_rag', {
+    const rag = await executeHitfactorTool(client, 'search_youtube', {
       query: 'postgres vs sqlite',
       mode: 'answer',
       limit: 5,
