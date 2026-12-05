@@ -40,6 +40,16 @@ describe('Hitfactor REST MCP server', () => {
         res.end(JSON.stringify({ data: { topics: [{ topic: 'postgres' }] }, meta: { creditsCharged: 1 } }))
         return
       }
+      if (req.url === '/api/v1/research/search') {
+        res.writeHead(200, { 'Content-Type': 'application/json' })
+        res.end(
+          JSON.stringify({
+            data: { query: 'postgres vs sqlite', mode: 'answer', resultCount: 1, citations: [] },
+            meta: { creditsCharged: 1 },
+          }),
+        )
+        return
+      }
       if (req.url?.startsWith('/api/v1/analytics/videos')) {
         res.writeHead(200, { 'Content-Type': 'application/json' })
         res.end(JSON.stringify({ data: { dataFreshness: { analyticsDelayHours: 48 }, videos: [] }, meta: { creditsCharged: 0 } }))
@@ -78,8 +88,8 @@ describe('Hitfactor REST MCP server', () => {
     mockApi.close()
   })
 
-  it('registers all 33 Hitfactor REST tools with JSON Schemas, outputSchema, and annotations', () => {
-    assert.equal(HITFACTOR_TOOLS.length, 33)
+  it('registers all 34 Hitfactor REST tools with JSON Schemas, outputSchema, and annotations', () => {
+    assert.equal(HITFACTOR_TOOLS.length, 34)
     for (const tool of HITFACTOR_TOOLS) {
       assert.ok(tool.name.length > 0)
       assert.ok(tool.description.length > 10)
@@ -134,6 +144,18 @@ describe('Hitfactor REST MCP server', () => {
     assert.equal(captured.at(-1).method, 'POST')
     assert.equal(captured.at(-1).headers['idempotency-key'], 'req-idem-001')
     assert.deepEqual(captured.at(-1).body, { query: 'postgres', limit: 5 })
+
+    const rag = await executeHitfactorTool(client, 'research_youtube_rag', {
+      query: 'postgres vs sqlite',
+      mode: 'answer',
+      limit: 5,
+      requestId: 'req-rag-001',
+    })
+    assert.equal(rag.isError, false)
+    assert.equal(captured.at(-1).method, 'POST')
+    assert.equal(captured.at(-1).url, '/api/v1/research/search')
+    assert.equal(captured.at(-1).headers['idempotency-key'], 'req-rag-001')
+    assert.deepEqual(captured.at(-1).body, { query: 'postgres vs sqlite', mode: 'answer', limit: 5 })
 
     const projects = await executeHitfactorTool(client, 'editor_list_projects', { limit: 10 })
     assert.equal(projects.isError, false)
@@ -220,7 +242,7 @@ describe('Hitfactor REST MCP server', () => {
 
     assert.equal(initReply.result.serverInfo.name, 'hitfactor-mcp')
     assert.deepEqual(pingReply.result, {})
-    assert.equal(listReply.result.tools.length, 33)
+    assert.equal(listReply.result.tools.length, 34)
     for (const tool of listReply.result.tools) {
       assert.equal(tool.outputSchema?.type, 'object', `Missing stdio outputSchema on ${tool.name}`)
       assert.ok(tool.annotations?.title, `Missing stdio annotations.title on ${tool.name}`)

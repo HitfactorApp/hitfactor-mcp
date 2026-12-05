@@ -672,6 +672,224 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
     }
   },
   {
+    "name": "research_youtube_rag",
+    "category": "research",
+    "restMethod": "POST",
+    "restPath": "/research/search",
+    "scope": "research:read",
+    "mode": "sync",
+    "description": "Search spoken transcripts across developer YouTube videos to find what creators actually said, returning clickable timestamped video quotes and an optional synthesized answer. Use research_youtube_rag to find exact creator quotes and discussions inside YouTube videos, research_demand for sustained 30/90/365-day YouTube topic view trends, and research_radar for breaking developer stories from GitHub, Hacker News, Reddit, X, Hugging Face, and RSS. Read-only; returns query, mode, optional answer, resultCount, and citations. Costs 1 credit (0 credits if service is unavailable).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500,
+          "description": "Natural-language search query over full spoken YouTube developer transcripts (2-500 characters). Supports exact product/version terms, creator quotes, and technical questions."
+        },
+        "mode": {
+          "default": "answer",
+          "description": "Output mode: \"answer\" (default) returns a concise synthesized answer grounded in inline [N] references plus clickable timestamped video quotes; \"evidence\" returns ranked timestamped video transcript quotes without an AI summary. Both modes cost 1 credit.",
+          "type": "string",
+          "enum": [
+            "answer",
+            "evidence"
+          ]
+        },
+        "limit": {
+          "default": 8,
+          "description": "Maximum number of timestamped video citations to return across distinct videos (1-15, default 8).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 15
+        },
+        "maxAgeDays": {
+          "description": "Optional maximum video age in days (1-3650). Omit to use an automatic recency window suited to the query.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "minViews": {
+          "description": "Optional inclusive minimum YouTube view count filter (>= 0).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "channelIds": {
+          "description": "Optional list of up to 20 Hitfactor channel IDs to restrict search to specific creators.",
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "maxChunksPerVideo": {
+          "default": 2,
+          "description": "Maximum transcript quotes returned per video to preserve multi-creator diversity (1-3, default 2).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "data",
+        "meta"
+      ],
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Normalized search query executed."
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "answer",
+                "evidence"
+              ],
+              "description": "Executed output mode: \"answer\" or \"evidence\"."
+            },
+            "answer": {
+              "description": "Concise grounded synthesis with inline [N] citations (present only when mode is \"answer\").",
+              "type": "string"
+            },
+            "resultCount": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "Number of timestamped video citations returned."
+            },
+            "citations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "index": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "1-based citation index matching inline [N] references in answer."
+                  },
+                  "youtubeId": {
+                    "type": "string",
+                    "description": "Public 11-character YouTube watch ID."
+                  },
+                  "videoTitle": {
+                    "type": "string",
+                    "description": "Published video title."
+                  },
+                  "channelTitle": {
+                    "type": "string",
+                    "description": "YouTube channel display name."
+                  },
+                  "publishedAt": {
+                    "type": "string",
+                    "description": "ISO-8601 publish timestamp of the video."
+                  },
+                  "latestViews": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Latest known YouTube view count."
+                  },
+                  "durationSeconds": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Total video duration in seconds."
+                  },
+                  "timestampSeconds": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991,
+                    "description": "Start timestamp in seconds for the cited quote."
+                  },
+                  "url": {
+                    "type": "string",
+                    "description": "Clickable YouTube watch URL anchored at timestampSeconds (https://youtu.be/<youtubeId>?t=<seconds>)."
+                  },
+                  "excerpt": {
+                    "type": "string",
+                    "description": "Verbatim spoken transcript quote supporting the citation."
+                  }
+                },
+                "required": [
+                  "index",
+                  "youtubeId",
+                  "videoTitle",
+                  "channelTitle",
+                  "publishedAt",
+                  "latestViews",
+                  "durationSeconds",
+                  "timestampSeconds",
+                  "url",
+                  "excerpt"
+                ],
+                "additionalProperties": false
+              },
+              "description": "Ranked timestamped video transcript quotes across creators."
+            }
+          },
+          "required": [
+            "query",
+            "mode",
+            "resultCount",
+            "citations"
+          ],
+          "additionalProperties": false
+        },
+        "meta": {
+          "type": "object",
+          "description": "Request tracking and credit billing metadata.",
+          "required": [
+            "requestId",
+            "creditsCharged",
+            "creditsRemaining"
+          ],
+          "properties": {
+            "requestId": {
+              "type": "string",
+              "description": "Unique server request ID for tracing."
+            },
+            "creditsCharged": {
+              "type": "integer",
+              "description": "Credits deducted by this call (0 on free or waived calls)."
+            },
+            "creditsRemaining": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Organization credits remaining after this call."
+            },
+            "replayed": {
+              "type": "boolean",
+              "description": "True when served from an idempotent replay cache."
+            }
+          }
+        }
+      }
+    },
+    "annotations": {
+      "title": "Search YouTube Transcripts",
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
     "name": "list_channel_videos",
     "category": "analytics",
     "restMethod": "GET",
