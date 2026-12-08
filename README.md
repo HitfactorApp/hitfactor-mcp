@@ -5,7 +5,7 @@
 
 Official open-source TypeScript MCP server (built with `@modelcontextprotocol/sdk`) for the **Hitfactor Public REST API** (`https://hitfactorapp.com/api/v1`), the YouTube production system for DevRel and developer-tool teams.
 
-*(Note: Hitfactor at `hitfactorapp.com` is developer video production software and is separate from the `hitfactor.app` shooting sports app. Hitfactor is an independent software product and is not affiliated with or endorsed by YouTube or Google.)*
+*(Note: Hitfactor at `hitfactorapp.com` is developer video production software and is separate from the `hitfactor.app` shooting sports app. Hitfactor is an independent software product and is not affiliated with or endorsed by YouTube or Google. Hitfactor works alongside Google's official YouTube Data and Analytics APIs; channel data authorized via OAuth stays scoped to your workspace and is never used to train shared models.)*
 
 - **Landing page:** https://hitfactorapp.com/mcp
 - **Setup guide:** https://hitfactorapp.com/docs/api/mcp-setup
@@ -18,10 +18,10 @@ Official open-source TypeScript MCP server (built with `@modelcontextprotocol/sd
 
 ## Architecture
 
-This repository implements the MCP server directly over the **Hitfactor Public REST API (`/api/v1/*`)** using `@modelcontextprotocol/sdk`:
+This repository implements a local stdio MCP server over the **Hitfactor Public REST API (`/api/v1/*`)** using `@modelcontextprotocol/sdk`:
 
 - `src/server.ts` — Constructs the `@modelcontextprotocol/sdk` `Server` and handles `tools/list`, `tools/call`, `resources/list`, and `prompts/list`.
-- `src/tools/catalog.ts` — Declares all 36 Hitfactor tools with JSON Schema input validation, REST method/path bindings, scopes, and MCP safety annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`).
+- `src/tools/catalog.ts` — Declares 36 Hitfactor tools for the local stdio server with JSON Schema input validation, REST method/path bindings, scopes, and MCP safety annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). The hosted Streamable HTTP server (`https://hitfactorapp.com/api/v1/mcp`) and REST API (`/api/v1/*`) expose all 44 live tools.
 - `src/tools/executor.ts` — Extracts optional `requestId` into `Idempotency-Key`, dispatches REST calls, and returns structured MCP tool responses and typed errors.
 - `src/client.ts` — Typed HTTP client for `https://hitfactorapp.com/api/v1` with path parameter resolution, query serialization, timeout control, and `x-api-key` authentication.
 - `src/index.ts` — Stdio transport entrypoint (`StdioServerTransport`) for local clients and Docker containers.
@@ -73,7 +73,7 @@ docker run -i --rm -e HITFACTOR_API_KEY="hf_live_your_api_key" hitfactor-mcp
 
 ## Hosted OAuth 2.1 Option & Agent Plugins
 
-If you prefer zero local setup and browser-based OAuth 2.1 sign-in (no API key required), Hitfactor also hosts a Streamable HTTP connector at `https://hitfactorapp.com/api/v1/mcp`:
+If you prefer zero local setup, browser-based OAuth 2.1 sign-in (no API key required), and immediate access to all 44 live tools, connect to the hosted Streamable HTTP connector at `https://hitfactorapp.com/api/v1/mcp`:
 
 ```bash
 npx @hitfactor/cli init
@@ -93,11 +93,24 @@ npx @hitfactor/cli init
 | `skills/hitfactor-demo-capture/SKILL.md` | Records 1080p local or multi-cloud browser demos, uploads MP4s directly to Cloudflare R2, and assembles rough cuts in Hitfactor Studio. |
 | `skills/hitfactor-content-gap/SKILL.md` | Crosses YouTube topic demand (`research_demand`) with spoken transcripts (`search_youtube`, `research_mentions`, `get_youtube_excerpt`) to surface high-demand, under-served video angles and winning opening hooks. |
 
-## Tools (36 Live)
+## Tools (44 Live)
+
+All 44 tools are live on the hosted MCP server (`https://hitfactorapp.com/api/v1/mcp`) and REST API (`https://hitfactorapp.com/api/v1/*`). The local stdio wrapper in `src/tools/catalog.ts` currently exposes 36 of these tools; connect to the hosted MCP endpoint for the full 44-tool catalog (which adds `list_video_ideas`, `get_audience_profiles`, `refresh_audience_profiles`, `rank_packages`, `score_packages`, `create_image_upload`, `list_channel_headshots`, and `edit_thumbnail`).
 
 Pass a unique `requestId` (up to 255 characters) on billed tool calls to send an `Idempotency-Key` header (replays with the same `requestId` and inputs cost 0 extra credits). Long-running async tools return an `operationId` that you poll with `operation_get`.
 
-### Channel & Video Analytics (3 Tools)
+### Research (6 Tools)
+
+| Tool | REST Endpoint | Scope | Credits | What it does |
+|---|---|---|---:|---|
+| `research_demand` | `POST /research/demand` | `research:read` | 1 | Query developer YouTube topic demand and share change over `d30`, `d90`, and `d365` windows. |
+| `research_radar` | `POST /research/radar` | `research:read` | 1 | Discover timely video concepts from breaking tech news sourced from dozens of developer feeds. |
+| `search_youtube` | `POST /research/search` | `research:read` | 1 | Search spoken YouTube transcripts for timestamped creator quotes, `compare` trade-offs, opening hooks (`onlyHooks`), and breakout performance tiers. |
+| `get_youtube_excerpt` | `POST /research/excerpt` | `research:read` | 1 | Read a bounded 30–180s transcript window around a YouTube timestamp to inspect fuller context. |
+| `research_mentions` | `POST /research/mentions` | `research:read` | 1 | Measure spoken share of voice for a brand or tool against up to 4 competitors across developer YouTube transcripts. |
+| `list_video_ideas` | `GET /ideas` | `research:read` | 0 | List the channel's curated feed of ready-to-develop video ideas from breaking tech news and outlier remixes. |
+
+### Retention & Analysis (7 Tools)
 
 > **YouTube Analytics delay:** Impressions, CTR, traffic sources, organic split, average view duration, and retention curves are delayed by **up to 48 hours** due to how YouTube serves analytics data. Public view counts update sooner, and every analytics tool returns a `dataFreshness` block noting the latest reported analytics date.
 
@@ -106,25 +119,25 @@ Pass a unique `requestId` (up to 255 characters) on billed tool calls to send an
 | `list_channel_videos` | `GET /analytics/videos` | `analytics:read` | 0 | List published public channel videos newest first with title search, publish-date filters, and 48-hour readiness flags. |
 | `analyze_channel` | `POST /analytics/channel` | `analytics:read` | 0 | Run a full channel diagnostic: growth trend, upload cadence, content pillars, strengths vs. weaknesses, recent same-age videos, and prioritized next steps. |
 | `analyze_video` | `POST /analytics/video` | `analytics:read` | 1 (0 if within 48h) | Diagnose a single published video: same-age benchmarks, Day-30 projection, traffic source breakdown, and steepest retention drop-offs with spoken lines. |
+| `get_audience_profiles` | `GET /audience-profiles` | `analytics:read` | 0 | Inspect active channel audience profiles and check whether a refresh is recommended. |
+| `refresh_audience_profiles` | `POST /audience-profiles/refresh` | `packaging:write` | 15 | Build or refresh channel audience profiles from recent catalog performance (0 credits if skipped when already strong). |
+| `analyze_channel_retention` | `POST /retention/channel` | `retention:read` | 1 | Surface workspace retention patterns, 30-second hook signals, and steepest drop-offs (0 credits if under 5 videos). |
+| `critique_retention` | `POST /retention/critique` | `retention:read` | 8 | Critique a draft hook or script against workspace retention signals and suggest concrete rewrites. |
 
-### Research, Packaging, Retention & Scripts (14 Tools)
+### Packaging & Scripting (10 Tools)
 
 | Tool | REST Endpoint | Scope | Credits | What it does |
 |---|---|---|---:|---|
-| `credits_balance` | `GET /credits/balance` | None | 0 | Read organization credit balance and grant expiry dates. |
-| `operation_get` | `GET /operations/{operationId}` | None | 0 | Read the status and result of an async operation. |
-| `research_demand` | `POST /research/demand` | `research:read` | 1 | Query developer topic demand over `d30`, `d90`, and `d365` windows. |
-| `research_radar` | `POST /research/radar` | `research:read` | 1 | Discover timely video concepts from breaking tech news across developer feeds. |
-| `search_youtube` | `POST /research/search` | `research:read` | 1 | Search spoken YouTube transcripts for timestamped creator quotes, `compare` trade-offs, opening hooks (`onlyHooks`), and breakout performance tiers. |
-| `get_youtube_excerpt` | `POST /research/excerpt` | `research:read` | 1 | Read a bounded 30–180s transcript window around a YouTube timestamp to inspect fuller context. |
-| `research_mentions` | `POST /research/mentions` | `research:read` | 1 | Measure spoken share of voice for a brand or tool against up to 4 competitors across developer YouTube transcripts. |
-| `analyze_channel_retention` | `POST /retention/channel` | `retention:read` | 1 | Surface workspace retention patterns, 30-second hook signals, and steepest drop-offs. |
-| `generate_hooks` | `POST /hooks/generate` | `hooks:write` | 3 | Generate 30-second-capped spoken YouTube hooks. |
-| `generate_titles` | `POST /titles/generate` | `packaging:write` | 4 | Generate and score candidate YouTube titles conditioned on workspace personas. |
-| `critique_retention` | `POST /retention/critique` | `retention:read` | 8 | Critique a draft hook or script against workspace retention signals and suggest rewrites. |
-| `generate_thumbnail` | `POST /thumbnails/generate` | `packaging:write` | 15 | Generate a draft thumbnail PNG using layout blueprints, brand context, and an optional headshot. |
-| `ideate_concepts` | `POST /concepts/ideate` | `ideation:write` | 25 | Generate grounded video concepts from workspace docs, breaking tech news, and topic demand. |
-| `generate_script` | `POST /scripts/generate` | `scripts:write` | 100 | Generate a full technical YouTube script grounded in your workspace knowledge base and voice. |
+| `generate_titles` | `POST /titles/generate` | `packaging:write` | 4 | Generate and score candidate YouTube titles conditioned on your channel audience profile and past winners. |
+| `generate_hooks` | `POST /hooks/generate` | `hooks:write` | 3 | Generate 30-second-capped spoken YouTube hooks in your channel voice. |
+| `rank_packages` | `POST /packages/rank` | `packaging:write` | 2 / pair | Compare 1 to 10 title or title-and-thumbnail package pairs head to head. |
+| `score_packages` | `POST /packages/score` | `packaging:write` | 1 / candidate | Score 1 to 5 pre-publish packaging candidates against your channel audience profile and historical catalog. |
+| `create_image_upload` | `POST /images/upload-init` | `packaging:write` | 0 | Create a temporary upload link (browser drag-and-drop and presigned PUT) for a headshot, screenshot, or candidate thumbnail. |
+| `list_channel_headshots` | `GET /images/headshots` | `packaging:write` | 0 | List saved presenter headshots on the connected channel for reuse in thumbnail generation and editing. |
+| `generate_thumbnail` | `POST /thumbnails/generate` | `packaging:write` | 15 | Generate a custom thumbnail PNG using proven layouts, brand context, and optional headshots or screenshots. |
+| `edit_thumbnail` | `POST /thumbnails/edit` | `packaging:write` | 5 | Edit an existing or uploaded thumbnail using plain-English instructions while preserving the layout. |
+| `ideate_concepts` | `POST /concepts/ideate` | `ideation:write` | 25 | Generate grounded video concept briefs from workspace docs, breaking tech news sourced from dozens of developer feeds, and topic demand. |
+| `generate_script` | `POST /scripts/generate` | `scripts:write` | 100 | Generate a full technical YouTube script grounded in your workspace knowledge base and channel voice. |
 
 ### Video Editing & Demo Assembly (19 Tools)
 
@@ -149,6 +162,13 @@ Pass a unique `requestId` (up to 255 characters) on billed tool calls to send an
 | `editor_list_review_notes` | `GET /editor/review-notes` | `editor:read` | 0 | Read timestamped reviewer comments left in Hitfactor Studio. |
 | `editor_reply_review_note` | `POST /editor/review-notes/reply` | `editor:write` | 0 | Reply to or resolve a Studio review note thread. |
 | `editor_export` | `POST /editor/export` | `editor:write` | 10 | Render a final 1080p MP4 export and return a signed 24-hour download URL. |
+
+### Account & Ops (2 Tools)
+
+| Tool | REST Endpoint | Scope | Credits | What it does |
+|---|---|---|---:|---|
+| `credits_balance` | `GET /credits/balance` | None | 0 | Read organization credit balance and grant expiry dates. |
+| `operation_get` | `GET /operations/{operationId}` | None | 0 | Read the status and result of an async operation. |
 
 ## Development & Testing
 
