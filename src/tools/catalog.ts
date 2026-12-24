@@ -7219,7 +7219,8 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
             "obsidian-blue-v1",
             "paper-v1",
             "electric-bold-v1",
-            "dotgrid-classic-v1"
+            "dotgrid-classic-v1",
+            "studio-dark-v1"
           ]
         },
         "brand": {
@@ -7499,7 +7500,8 @@ export const HITFACTOR_TOOLS: readonly HitfactorToolSpec[] = [
             "obsidian-blue-v1",
             "paper-v1",
             "electric-bold-v1",
-            "dotgrid-classic-v1"
+            "dotgrid-classic-v1",
+            "studio-dark-v1"
           ]
         },
         "brand": {
